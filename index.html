@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workbench — AI Productivity Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12151b;
+    --surface:#1b1f28;
+    --surface-2:#20242e;
+    --border:#2a2f3a;
+    --text:#edeff4;
+    --text-dim:#9aa1ae;
+    --text-faint:#666d7a;
+    --accent:#e0a458;
+    --accent-dim:#8a6a3c;
+    --accent-ink:#12151b;
+    --danger:#d9705f;
+    --ok:#6fbf8f;
+    --radius:10px;
+    --font-display:'Space Grotesk', system-ui, sans-serif;
+    --font-body:'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-mono:'IBM Plex Mono', 'Courier New', monospace;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  h1,h2,h3{font-family:var(--font-display); margin:0;}
+  p{margin:0;}
+  button{font-family:var(--font-body); cursor:pointer;}
+  textarea,input,select{font-family:var(--font-body);}
+  a{color:var(--accent);}
+
+  ::selection{background:var(--accent-dim); color:#fff;}
+
+  /* Layout */
+  .app{
+    display:flex;
+    min-height:100vh;
+  }
+
+  /* Sidebar */
+  .sidebar{
+    width:240px;
+    flex-shrink:0;
+    background:var(--surface);
+    border-right:1px solid var(--border);
+    display:flex;
+    flex-direction:column;
+    padding:20px 14px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:6px 8px 22px 8px;
+  }
+  .brand-mark{
+    width:30px;height:30px;
+    border-radius:7px;
+    background:var(--accent);
+    color:var(--accent-ink);
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-mono);
+    font-weight:600;
+    font-size:14px;
+    flex-shrink:0;
+  }
+  .brand-text .title{
+    font-size:15px;
+    font-weight:600;
+    line-height:1.2;
+  }
+  .brand-text .subtitle{
+    font-size:11px;
+    color:var(--text-faint);
+    font-family:var(--font-mono);
+    letter-spacing:0.03em;
+  }
+
+  nav{display:flex; flex-direction:column; gap:2px; margin-top:6px;}
+  .nav-label{
+    font-family:var(--font-mono);
+    font-size:10px;
+    color:var(--text-faint);
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    padding:14px 10px 6px 10px;
+  }
+  .nav-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:9px 10px;
+    border-radius:8px;
+    border:none;
+    background:transparent;
+    color:var(--text-dim);
+    font-size:13.5px;
+    text-align:left;
+    transition:background .12s ease, color .12s ease;
+  }
+  .nav-item:hover{background:var(--surface-2); color:var(--text);}
+  .nav-item.active{background:var(--surface-2); color:var(--accent);}
+  .nav-icon{
+    width:16px;height:16px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .nav-icon svg{width:16px;height:16px;}
+
+  .sidebar-foot{
+    margin-top:auto;
+    padding-top:16px;
+    border-top:1px solid var(--border);
+  }
+  .mode-row{
+    display:flex;
+    gap:4px;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:3px;
+    margin-bottom:10px;
+  }
+  .mode-btn{
+    flex:1;
+    border:none;
+    background:transparent;
+    color:var(--text-dim);
+    font-size:11.5px;
+    font-weight:500;
+    padding:6px 4px;
+    border-radius:6px;
+  }
+  .mode-btn.active{background:var(--accent); color:var(--accent-ink);}
+  .key-field{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:7px;
+    padding:8px 9px;
+    font-size:12px;
+    font-family:var(--font-mono);
+    margin-bottom:6px;
+  }
+  .key-field::placeholder{color:var(--text-faint);}
+  .key-hint{font-size:10.5px; color:var(--text-faint); line-height:1.4;}
+  .key-hint a{color:var(--text-faint); text-decoration:underline;}
+
+  /* Main */
+  main{
+    flex:1;
+    min-width:0;
+    padding:32px 40px 60px 40px;
+    max-width:920px;
+  }
+  .module-header{margin-bottom:24px;}
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--accent);
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  .module-header h2{font-size:24px; font-weight:600;}
+  .module-header .desc{color:var(--text-dim); font-size:13.5px; margin-top:6px; max-width:60ch; line-height:1.5;}
+
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:20px;
+    margin-bottom:16px;
+  }
+  .field{margin-bottom:14px;}
+  .field label{
+    display:block;
+    font-size:12px;
+    font-weight:500;
+    color:var(--text-dim);
+    margin-bottom:6px;
+  }
+  .field textarea, .field input[type=text]{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:7px;
+    padding:10px 12px;
+    font-size:13.5px;
+    line-height:1.5;
+    resize:vertical;
+  }
+  .field textarea:focus, .field input:focus, .key-field:focus{
+    outline:2px solid var(--accent-dim);
+    outline-offset:1px;
+  }
+  .field-row{display:flex; gap:12px;}
+  .field-row .field{flex:1;}
+
+  .run-btn{
+    background:var(--accent);
+    color:var(--accent-ink);
+    border:none;
+    font-weight:600;
+    font-size:13.5px;
+    padding:10px 18px;
+    border-radius:7px;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+  }
+  .run-btn:hover{background:#eab567;}
+  .run-btn:disabled{opacity:0.5; cursor:default;}
+  .run-btn:focus-visible, .nav-item:focus-visible, .mode-btn:focus-visible{
+    outline:2px solid var(--accent); outline-offset:2px;
+  }
+
+  .status-tag{
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    padding:3px 8px;
+    border-radius:20px;
+    border:1px solid var(--border);
+    color:var(--text-faint);
+    margin-left:10px;
+  }
+  .status-tag.demo{color:var(--accent); border-color:var(--accent-dim);}
+  .status-tag.live{color:var(--ok); border-color:#3a6b4d;}
+
+  .output-box{
+    white-space:pre-wrap;
+    font-size:13.5px;
+    line-height:1.65;
+    color:var(--text);
+    min-height:60px;
+  }
+  .output-box.empty{color:var(--text-faint); font-style:italic;}
+  .loader{
+    display:flex; align-items:center; gap:8px;
+    color:var(--text-dim); font-size:13px;
+  }
+  .dot{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--accent);
+    animation:pulse 1s infinite ease-in-out;
+  }
+  .dot:nth-child(2){animation-delay:.15s;}
+  .dot:nth-child(3){animation-delay:.3s;}
+  @keyframes pulse{0%,80%,100%{opacity:.25;} 40%{opacity:1;}}
+  @media (prefers-reduced-motion: reduce){
+    .dot{animation:none; opacity:0.7;}
+  }
+
+  /* Prompt Inspector */
+  .inspector{
+    border:1px dashed var(--border);
+    border-radius:var(--radius);
+    background:#171a21;
+  }
+  .inspector-toggle{
+    width:100%;
+    background:transparent;
+    border:none;
+    color:var(--text-dim);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:13px 16px;
+    font-size:12.5px;
+    font-family:var(--font-mono);
+  }
+  .inspector-toggle:hover{color:var(--text);}
+  .chevron{transition:transform .15s ease;}
+  .inspector.open .chevron{transform:rotate(90deg);}
+  .inspector-body{
+    display:none;
+    padding:0 16px 16px 16px;
+  }
+  .inspector.open .inspector-body{display:block;}
+  .prompt-block{
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:7px;
+    padding:12px 14px;
+    margin-bottom:10px;
+  }
+  .prompt-block .k{
+    font-family:var(--font-mono);
+    font-size:10px;
+    color:var(--accent);
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    margin-bottom:6px;
+  }
+  .prompt-block .v{
+    font-family:var(--font-mono);
+    font-size:12px;
+    color:var(--text-dim);
+    line-height:1.6;
+    white-space:pre-wrap;
+  }
+  .technique-tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;}
+  .technique-tag{
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text-dim);
+    padding:3px 8px;
+    border-radius:5px;
+  }
+
+  .error-box{
+    background:#2a1d1a;
+    border:1px solid #4a2d26;
+    color:#f0a58f;
+    border-radius:7px;
+    padding:10px 12px;
+    font-size:12.5px;
+    margin-top:10px;
+    line-height:1.5;
+  }
+
+  /* Chat */
+  .chat-log{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    margin-bottom:14px;
+    max-height:420px;
+    overflow-y:auto;
+    padding-right:4px;
+  }
+  .msg{
+    max-width:78%;
+    padding:9px 13px;
+    border-radius:10px;
+    font-size:13.5px;
+    line-height:1.5;
+    white-space:pre-wrap;
+  }
+  .msg.user{
+    align-self:flex-end;
+    background:var(--accent-dim);
+    color:#fff;
+    border-bottom-right-radius:3px;
+  }
+  .msg.assistant{
+    align-self:flex-start;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-bottom-left-radius:3px;
+  }
+  .chat-input-row{display:flex; gap:8px;}
+  .chat-input-row input{flex:1;}
+
+  footer{
+    color:var(--text-faint);
+    font-size:11.5px;
+    margin-top:8px;
+    font-family:var(--font-mono);
+  }
+
+  /* Mobile */
+  .menu-btn{display:none;}
+  @media (max-width: 860px){
+    .app{flex-direction:column;}
+    .sidebar{
+      width:100%;
+      flex-direction:row;
+      align-items:center;
+      padding:12px 14px;
+      overflow-x:auto;
+    }
+    .brand{padding:0 12px 0 0;}
+    .sidebar-foot{display:none;}
+    nav{flex-direction:row; margin-top:0;}
+    .nav-label{display:none;}
+    .nav-item{white-space:nowrap;}
+    main{padding:22px 18px 40px 18px; max-width:100%;}
+    .field-row{flex-direction:column;}
+    .msg{max-width:90%;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">W</div>
+      <div class="brand-text">
+        <div class="title">Workbench</div>
+        <div class="subtitle">AI PRODUCTIVITY ASSISTANT</div>
+      </div>
+    </div>
+
+    <div class="nav-label">Modules</div>
+    <nav id="nav">
+      <button class="nav-item active" data-module="email">
+        <span class="nav-icon">✉</span> Email Generator
+      </button>
+      <button class="nav-item" data-module="meeting">
+        <span class="nav-icon">▤</span> Meeting Summarizer
+      </button>
+      <button class="nav-item" data-module="tasks">
+        <span class="nav-icon">☑</span> Task Planner
+      </button>
+      <button class="nav-item" data-module="research">
+        <span class="nav-icon">◎</span> Research Assistant
+      </button>
+      <button class="nav-item" data-module="chat">
+        <span class="nav-icon">◈</span> Chatbot
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="mode-row">
+        <button class="mode-btn active" data-mode="demo">Demo</button>
+        <button class="mode-btn" data-mode="live">Live API</button>
+      </div>
+      <div id="live-config" style="display:none;">
+        <input type="password" id="api-key" class="key-field" placeholder="sk-... (OpenAI API key)">
+        <div class="key-hint">Stored only in this browser tab's memory — never uploaded or committed. Get a key at <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com</a>.</div>
+      </div>
+      <div class="key-hint" id="demo-hint">Demo mode shows pre-written example outputs so the app works with zero setup. Switch to Live API to call a real model with your own key.</div>
+    </div>
+  </aside>
+
+  <main>
+
+    <!-- EMAIL -->
+    <section class="module" id="module-email">
+      <div class="module-header">
+        <div class="eyebrow">Module 01</div>
+        <h2>Email Generator</h2>
+        <p class="desc">Turn a rough intent into a polished, context-appropriate email.</p>
+      </div>
+      <div class="panel">
+        <div class="field-row">
+          <div class="field">
+            <label for="email-tone">Tone</label>
+            <select id="email-tone" class="key-field" style="width:100%;">
+              <option>Professional</option>
+              <option>Friendly</option>
+              <option>Direct / concise</option>
+              <option>Apologetic</option>
+              <option>Persuasive</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="email-recipient">Recipient</label>
+            <input type="text" id="email-recipient" placeholder="e.g. my manager, a client, HR">
+          </div>
+        </div>
+        <div class="field">
+          <label for="email-input">What do you need to say?</label>
+          <textarea id="email-input" rows="4" placeholder="e.g. I need to push our Thursday deadline to next Monday because the vendor data arrived late.">I need to push our Thursday deadline to next Monday because the vendor data arrived late.</textarea>
+        </div>
+        <button class="run-btn" data-run="email">Generate Email <span class="status-tag demo" id="status-email">DEMO</span></button>
+        <div id="error-email"></div>
+      </div>
+      <div class="panel">
+        <div class="field"><label>Output</label></div>
+        <div class="output-box empty" id="output-email">Output will appear here.</div>
+      </div>
+      <div class="inspector" id="inspector-email"></div>
+    </section>
+
+    <!-- MEETING -->
+    <section class="module" id="module-meeting" style="display:none;">
+      <div class="module-header">
+        <div class="eyebrow">Module 02</div>
+        <h2>Meeting Summarizer</h2>
+        <p class="desc">Paste raw notes or a transcript. Get a structured summary with decisions and action items.</p>
+      </div>
+      <div class="panel">
+        <div class="field">
+          <label for="meeting-input">Meeting notes / transcript</label>
+          <textarea id="meeting-input" rows="8" placeholder="Paste notes here...">Team sync — Aug 20.
+Priya: backend migration is 80% done, blocked on staging DB access. Needs IT ticket raised today.
+Sam: design review pushed to Monday, waiting on client feedback from Friday's call.
+Priya: Sam should send the client a follow-up today.
+Decision: launch date moves from Aug 28 to Sep 4.
+Next check-in: Wednesday 10am.</textarea>
+        </div>
+        <button class="run-btn" data-run="meeting">Summarize <span class="status-tag demo" id="status-meeting">DEMO</span></button>
+        <div id="error-meeting"></div>
+      </div>
+      <div class="panel">
+        <div class="field"><label>Output</label></div>
+        <div class="output-box empty" id="output-meeting">Output will appear here.</div>
+      </div>
+      <div class="inspector" id="inspector-meeting"></div>
+    </section>
+
+    <!-- TASKS -->
+    <section class="module" id="module-tasks" style="display:none;">
+      <div class="module-header">
+        <div class="eyebrow">Module 03</div>
+        <h2>Task Planner</h2>
+        <p class="desc">Break a goal into an ordered, realistic plan.</p>
+      </div>
+      <div class="panel">
+        <div class="field-row">
+          <div class="field">
+            <label for="tasks-goal">Goal</label>
+            <input type="text" id="tasks-goal" placeholder="e.g. Launch a portfolio website" value="Prepare and submit the AI Productivity Assistant project">
+          </div>
+          <div class="field">
+            <label for="tasks-deadline">Deadline / time available</label>
+            <input type="text" id="tasks-deadline" placeholder="e.g. 3 days" value="By Friday 11:00 AM">
+          </div>
+        </div>
+        <button class="run-btn" data-run="tasks">Build Plan <span class="status-tag demo" id="status-tasks">DEMO</span></button>
+        <div id="error-tasks"></div>
+      </div>
+      <div class="panel">
+        <div class="field"><label>Output</label></div>
+        <div class="output-box empty" id="output-tasks">Output will appear here.</div>
+      </div>
+      <div class="inspector" id="inspector-tasks"></div>
+    </section>
+
+    <!-- RESEARCH -->
+    <section class="module" id="module-research" style="display:none;">
+      <div class="module-header">
+        <div class="eyebrow">Module 04</div>
+        <h2>Research Assistant</h2>
+        <p class="desc">Get a structured briefing on a topic: key points, considerations, and open questions.</p>
+      </div>
+      <div class="panel">
+        <div class="field">
+          <label for="research-input">Topic or question</label>
+          <input type="text" id="research-input" placeholder="e.g. pros and cons of a 4-day work week" value="What should a small team consider before adopting an AI writing assistant?">
+        </div>
+        <button class="run-btn" data-run="research">Research <span class="status-tag demo" id="status-research">DEMO</span></button>
+        <div id="error-research"></div>
+      </div>
+      <div class="panel">
+        <div class="field"><label>Output</label></div>
+        <div class="output-box empty" id="output-research">Output will appear here.</div>
+      </div>
+      <div class="inspector" id="inspector-research"></div>
+    </section>
+
+    <!-- CHAT -->
+    <section class="module" id="module-chat" style="display:none;">
+      <div class="module-header">
+        <div class="eyebrow">Module 05</div>
+        <h2>Chatbot</h2>
+        <p class="desc">A general workplace assistant you can ask anything. <span class="status-tag demo" id="status-chat">DEMO</span></p>
+      </div>
+      <div class="panel">
+        <div class="chat-log" id="chat-log">
+          <div class="msg assistant">Hi — I'm your workplace assistant. Ask me about scheduling, writing, prioritizing, or anything else on your plate today.</div>
+        </div>
+        <div class="chat-input-row">
+          <input type="text" id="chat-input" placeholder="Type a message...">
+          <button class="run-btn" data-run="chat" id="chat-send">Send</button>
+        </div>
+        <div id="error-chat"></div>
+      </div>
+      <div class="inspector" id="inspector-chat"></div>
+    </section>
+
+    <footer>Workbench · built for the AI Skills Program · works offline in Demo mode</footer>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var state = { mode: "demo" };
+
+  /* ---------- Prompt templates (the actual prompt engineering) ---------- */
+  var PROMPTS = {
+    email: {
+      system: "You are a workplace writing assistant. Write clear, well-structured emails appropriate for a professional setting. Match the requested tone exactly. Keep emails concise: a greeting, 2-4 short paragraphs or bullet points, and a sign-off. Never invent facts, names, or numbers the user did not provide — leave a bracketed placeholder like [your name] instead.",
+      buildUser: function(){
+        var tone = document.getElementById('email-tone').value;
+        var recipient = document.getElementById('email-recipient').value || "the recipient";
+        var body = document.getElementById('email-input').value;
+        return "Write an email to " + recipient + ".\nTone: " + tone + "\nWhat I need to say:\n" + body;
+      },
+      techniques: ["Role prompting", "Explicit tone constraint", "Anti-hallucination guardrail", "Output length constraint"],
+      demo: function(){
+        var tone = document.getElementById('email-tone').value;
+        var recipient = document.getElementById('email-recipient').value || "the recipient";
+        return "Subject: Deadline Update — Moving to Monday\n\nHi " + (recipient.match(/manager|boss/i) ? "there" : recipient) + ",\n\nI wanted to flag a short delay on our current deliverable. The vendor data we're relying on arrived later than expected, so I'd like to move our Thursday deadline to next Monday to make sure the final output is accurate rather than rushed.\n\nEverything else on the project is on track, and this shift shouldn't affect anything downstream. Let me know if Monday doesn't work on your end and I'll find another way to close the gap.\n\nThanks for understanding,\n[your name]\n\n— generated in " + tone.toLowerCase() + " tone —";
+      }
+    },
+    meeting: {
+      system: "You summarize meeting notes for a busy professional audience. Always output three sections in this exact order: 'Summary' (2-3 sentences), 'Decisions' (bullet list, empty list if none), 'Action Items' (bullet list formatted as '- [Owner]: task', empty list if none). Do not add commentary outside these three sections. If the owner of an action item is unclear, write 'Unassigned'.",
+      buildUser: function(){
+        return "Summarize these meeting notes:\n\n" + document.getElementById('meeting-input').value;
+      },
+      techniques: ["Fixed output schema", "Few-shot formatting rule", "Explicit fallback instruction"],
+      demo: function(){
+        return "Summary:\nThe team reviewed progress on the backend migration and design review. A blocker on staging access needs resolving today, and the launch date has shifted by one week.\n\nDecisions:\n- Launch date moved from Aug 28 to Sep 4.\n- Next check-in scheduled for Wednesday 10am.\n\nAction Items:\n- Priya: Raise an IT ticket for staging DB access today.\n- Sam: Send a follow-up to the client regarding Friday's feedback.";
+      }
+    },
+    tasks: {
+      system: "You are a planning assistant. Given a goal and a timeframe, produce a numbered, ordered task plan. Each task gets one line: a short imperative title, then in parentheses a rough time estimate. Order tasks so dependencies come first. Keep the list between 4 and 8 items. Do not add a preamble or closing remarks — output only the numbered list.",
+      buildUser: function(){
+        return "Goal: " + document.getElementById('tasks-goal').value + "\nDeadline: " + document.getElementById('tasks-deadline').value;
+      },
+      techniques: ["Constrained list length", "Dependency-ordering instruction", "Format-only output (no preamble)"],
+      demo: function(){
+        return "1. Re-read the project brief and list every required deliverable (20 min)\n2. Set up the GitHub repository and folder structure (15 min)\n3. Build the core working demo for each required feature (2-3 hrs)\n4. Write the README explaining the project and how to run it (30 min)\n5. Test the site in at least two different browsers (20 min)\n6. Commit and push all work to GitHub (10 min)\n7. Do a final read-through against the brief's expectations (15 min)\n8. Submit the repository link before Friday 11:00 AM (5 min)";
+      }
+    },
+    research: {
+      system: "You are a research assistant producing a short briefing, not a full essay. Structure output as: 'Key Points' (3-5 bullets), 'Considerations' (2-4 bullets covering trade-offs or risks), 'Open Questions' (1-3 bullets the user should investigate further). Be balanced — present more than one side where the topic is contested. Do not present opinion as settled fact.",
+      buildUser: function(){
+        return "Research briefing on: " + document.getElementById('research-input').value;
+      },
+      techniques: ["Structured briefing format", "Balance/anti-bias instruction", "Scoped output (briefing, not essay)"],
+      demo: function(){
+        return "Key Points:\n- AI writing tools can speed up drafting for repetitive tasks like emails, summaries, and status updates.\n- Output quality depends heavily on how well the task is described (prompt engineering).\n- Most tools require sending some text off-device to a third-party API.\n\nConsiderations:\n- Data sensitivity: avoid pasting confidential or personal information into external tools without checking company policy.\n- Accuracy: AI tools can state incorrect information confidently, so outputs need a human review step.\n- Cost and access: some tools are free with limits, others require a paid API key.\n\nOpen Questions:\n- Does the team have an approved list of AI tools, or is this a personal choice?\n- What is the process for reviewing AI-generated content before it's sent externally?";
+      }
+    },
+    chat: {
+      system: "You are a helpful, concise workplace assistant embedded in a productivity app. Keep replies short (2-5 sentences) unless the user asks for detail. Be practical and specific rather than generic.",
+      techniques: ["Persistent role + brevity constraint", "Multi-turn context carried in message history"],
+      demo: function(userText){
+        var t = userText.toLowerCase();
+        if (t.indexOf("priorit") !== -1) return "Try sorting by urgency vs. impact: do the urgent+important items first, schedule the important-but-not-urgent ones, and delegate or drop the rest. What's on your list right now?";
+        if (t.indexOf("late") !== -1 || t.indexOf("deadline") !== -1) return "If a deadline's slipping, flag it early with a new date and a one-line reason — that's usually better received than staying quiet and explaining later.";
+        if (t.indexOf("hello") !== -1 || t.indexOf("hi") !== -1) return "Hey! What are you working on — I can help draft something, plan your day, or think through a decision.";
+        return "Got it — noted. In demo mode I'm using canned responses; switch to Live API mode with your own key for real, open-ended answers.";
+      }
+    }
+  };
+
+  var chatHistory = [{role:"system", content: PROMPTS.chat.system}];
+
+  /* ---------- Navigation ---------- */
+  var navItems = document.querySelectorAll('.nav-item');
+  navItems.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      navItems.forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      document.querySelectorAll('.module').forEach(function(m){ m.style.display = 'none'; });
+      document.getElementById('module-' + btn.getAttribute('data-module')).style.display = 'block';
+    });
+  });
+
+  /* ---------- Mode toggle ---------- */
+  var modeBtns = document.querySelectorAll('.mode-btn');
+  modeBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      modeBtns.forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      state.mode = btn.getAttribute('data-mode');
+      document.getElementById('live-config').style.display = state.mode === 'live' ? 'block' : 'none';
+      document.getElementById('demo-hint').style.display = state.mode === 'live' ? 'none' : 'block';
+      document.querySelectorAll('[id^="status-"]').forEach(function(tag){
+        tag.textContent = state.mode === 'live' ? 'LIVE' : 'DEMO';
+        tag.classList.toggle('demo', state.mode === 'demo');
+        tag.classList.toggle('live', state.mode === 'live');
+      });
+    });
+  });
+
+  /* ---------- Prompt inspector rendering ---------- */
+  function renderInspector(moduleKey, systemPrompt, userPrompt, techniques){
+    var el = document.getElementById('inspector-' + moduleKey);
+    var techHtml = techniques.map(function(t){ return '<span class="technique-tag">' + escapeHtml(t) + '</span>'; }).join('');
+    el.innerHTML =
+      '<button class="inspector-toggle" type="button">' +
+        '<span>▸ View the engineered prompt</span><span class="chevron">›</span>' +
+      '</button>' +
+      '<div class="inspector-body">' +
+        '<div class="prompt-block"><div class="k">System Prompt</div><div class="v">' + escapeHtml(systemPrompt) + '</div></div>' +
+        '<div class="prompt-block"><div class="k">User Prompt (built from your inputs)</div><div class="v">' + escapeHtml(userPrompt) + '</div></div>' +
+        '<div class="prompt-block"><div class="k">Techniques used</div><div class="technique-tags">' + techHtml + '</div></div>' +
+      '</div>';
+    var toggle = el.querySelector('.inspector-toggle');
+    toggle.addEventListener('click', function(){ el.classList.toggle('open'); });
+  }
+
+  function escapeHtml(str){
+    var d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  /* ---------- API call ---------- */
+  function callOpenAI(messages, onDone, onError){
+    var key = document.getElementById('api-key').value.trim();
+    if(!key){ onError("Enter an OpenAI API key, or switch back to Demo mode."); return; }
+    fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + key
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        messages: messages,
+        temperature: 0.6
+      })
+    }).then(function(res){
+      if(!res.ok){
+        return res.json().then(function(j){ throw new Error((j.error && j.error.message) || ("Request failed: " + res.status)); });
+      }
+      return res.json();
+    }).then(function(data){
+      var text = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      onDone(text || "(no content returned)");
+    }).catch(function(err){
+      onError(err.message || String(err));
+    });
+  }
+
+  /* ---------- Run handlers for the 4 form-based modules ---------- */
+  function setLoading(moduleKey, isLoading){
+    var out = document.getElementById('output-' + moduleKey);
+    if(isLoading){
+      out.classList.remove('empty');
+      out.innerHTML = '<div class="loader"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Working…</div>';
+    }
+  }
+
+  function showError(moduleKey, msg){
+    var box = document.getElementById('error-' + moduleKey);
+    box.innerHTML = '<div class="error-box">' + escapeHtml(msg) + '</div>';
+  }
+  function clearError(moduleKey){
+    document.getElementById('error-' + moduleKey).innerHTML = '';
+  }
+
+  ["email","meeting","tasks","research"].forEach(function(key){
+    document.querySelector('[data-run="' + key + '"]').addEventListener('click', function(){
+      clearError(key);
+      var cfg = PROMPTS[key];
+      var userPrompt = cfg.buildUser();
+      renderInspector(key, cfg.system, userPrompt, cfg.techniques);
+      setLoading(key, true);
+
+      if(state.mode === 'demo'){
+        setTimeout(function(){
+          document.getElementById('output-' + key).textContent = cfg.demo();
+        }, 350);
+        return;
+      }
+
+      callOpenAI(
+        [{role:"system", content: cfg.system}, {role:"user", content: userPrompt}],
+        function(text){ document.getElementById('output-' + key).textContent = text; },
+        function(err){
+          document.getElementById('output-' + key).innerHTML = '<span class="empty">No output — see error below.</span>';
+          showError(key, "Live API call failed: " + err);
+        }
+      );
+    });
+  });
+
+  /* ---------- Chat module ---------- */
+  var chatLog = document.getElementById('chat-log');
+  function appendMsg(role, text){
+    var div = document.createElement('div');
+    div.className = 'msg ' + role;
+    div.textContent = text;
+    chatLog.appendChild(div);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  function sendChat(){
+    var input = document.getElementById('chat-input');
+    var text = input.value.trim();
+    if(!text) return;
+    clearError('chat');
+    appendMsg('user', text);
+    chatHistory.push({role:'user', content: text});
+    renderInspector('chat', PROMPTS.chat.system, text, PROMPTS.chat.techniques);
+    input.value = '';
+
+    if(state.mode === 'demo'){
+      setTimeout(function(){
+        var reply = PROMPTS.chat.demo(text);
+        appendMsg('assistant', reply);
+        chatHistory.push({role:'assistant', content: reply});
+      }, 300);
+      return;
+    }
+
+    document.getElementById('chat-send').disabled = true;
+    callOpenAI(
+      chatHistory,
+      function(reply){
+        appendMsg('assistant', reply);
+        chatHistory.push({role:'assistant', content: reply});
+        document.getElementById('chat-send').disabled = false;
+      },
+      function(err){
+        showError('chat', "Live API call failed: " + err);
+        document.getElementById('chat-send').disabled = false;
+      }
+    );
+  }
+  document.getElementById('chat-send').addEventListener('click', sendChat);
+  document.getElementById('chat-input').addEventListener('keydown', function(e){
+    if(e.key === 'Enter') sendChat();
+  });
+
+})();
+</script>
+</body>
+</html>
